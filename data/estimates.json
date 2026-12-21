@@ -1,0 +1,52 @@
+{
+  "n_decision_points": 2945,
+  "n_engines": 156,
+  "counts": {
+    "Healthy": 560,
+    "Degraded": 1416,
+    "NearFailure": 969
+  },
+  "prior": {
+    "Healthy": 0.19015280135823429,
+    "Degraded": 0.48081494057724955,
+    "NearFailure": 0.32903225806451614
+  },
+  "p_strong_alert": {
+    "Healthy": 0.20284697508896798,
+    "Degraded": 0.6382228490832158,
+    "NearFailure": 0.9989701338825953
+  },
+  "p_trend_worse": {
+    "Healthy": 0.03558718861209965,
+    "Degraded": 0.5655853314527504,
+    "NearFailure": 0.9855907780979827
+  },
+  "rul_10_50_90": {
+    "Healthy": [
+      83.0,
+      100.0,
+      139.0
+    ],
+    "Degraded": [
+      35.0,
+      53.0,
+      74.0
+    ],
+    "NearFailure": [
+      3.0,
+      15.0,
+      28.0
+    ]
+  },
+  "settings": {
+    "ALERT_T": 0.8,
+    "STRONG_T": 1.5,
+    "STATE_BOUNDS": [
+      30,
+      80
+    ],
+    "MONITOR": 20,
+    "TREND_T": 0.818
+  },
+  "source": "NASA C-MAPSS FD001+FD003 training data (Saxena et al., 2008)"
+}

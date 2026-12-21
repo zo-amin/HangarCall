@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine alert decision advisor</title>
+<meta name="claude:search" content="An interactive decision-analysis tool for aircraft engine maintenance: after an engine health alert, it recommends replacing the engine, running a borescope, monitoring, or flying to the next check. Sliders for alert strength, risk tolerance, costs and safety update the recommendation, belief bars, cost chart and tornado diagram live. Styled like an engineering datasheet with a cobalt title strip. Also a predictive maintenance calculator, value of information tool, and pilot briefing, with methods cited to a decision analysis textbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b10,#e9ecf5);--quiet:light-dark(#5a5f6e,#9aa1b5);--zone:light-dark(#eef2ff,#141a30);--rule:light-dark(#d5dbef,#252d4a);--cobalt:#1240e0;--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--bad:light-dark(#c62828,#ef6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--cobalt);color:#fff}
+header h1{font-size:clamp(30px,4.4vw,48px)}
+header p{margin:8px 0 0;max-width:70ch;color:#dfe6ff}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--zone);border-radius:10px;padding:18px}
+aside h3{font-size:15px;margin:18px 0 6px}aside h3:first-child{margin-top:0}
+label{display:block;font-size:14px;margin:10px 0 2px}
+label b{float:right;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--cobalt)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{margin:0;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;font-size:15px}
+.seg input:checked+label{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.seg input:focus-visible+label{outline:3px solid var(--c4);outline-offset:2px}
+.seg{position:relative}
+.presets button{font:inherit;font-size:15px;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.presets button{flex:1 1 120px;font-size:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c4);outline-offset:2px}
+.rec{border-bottom:1px solid var(--rule);padding-bottom:16px}
+.rec small{color:var(--quiet);font-size:14px}
+.rec .big{font-size:clamp(34px,5vw,52px);margin:4px 0 6px}
+.rec p{margin:0;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--rule)}
+.figs div{padding:12px 12px 12px 0}
+.figs b{display:block;font-family:"Space Grotesk",sans-serif;font-size:26px}
+.figs span{font-size:13px;color:var(--quiet)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:18px}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+h3.panel{font-size:17px;margin-bottom:8px}
+.note{font-size:13px;color:var(--quiet);margin:6px 0 0}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.2em;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+.track{height:18px;background:var(--zone);border-radius:4px;overflow:hidden}
+.fill{height:100%;border-radius:0 4px 4px 0}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row.best{font-weight:600}
+.belief .pair{display:grid;gap:3px}
+.belief .fill.b0{background:var(--rule)}
+svg text{font:12px Inter,sans-serif;fill:var(--quiet)}
+#chart{width:100%;height:280px;display:block}
+.torn{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 10px;font-size:14px;align-items:center}
+.tbar{position:relative;height:20px}
+.tbar i{position:absolute;top:0;height:100%;border-radius:3px}
+.tbar .mid{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.flip{font-size:12px;color:var(--quiet);grid-column:2}
+.pilot{background:var(--zone);border-radius:10px;padding:18px}
+.pilot ul{margin:8px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+footer{border-top:1px solid var(--rule);font-size:13px;color:var(--quiet)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Engine alert decision advisor</h1>
+  <p>An engine health alert just fired. Should maintenance replace the engine, run a borescope, monitor it, or fly to the next check? Move the inputs and the decision analysis updates live.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <aside aria-label="Inputs">
+    <h3>Situation</h3>
+    <div class="seg" role="radiogroup" aria-label="Alert strength">
+      <input type="radio" name="alert" id="aStrong" value="strong"><label for="aStrong">Strong alert</label>
+      <input type="radio" name="alert" id="aWeak" value="weak" checked><label for="aWeak">Weak alert</label>
+    </div>
+    <label for="rho">Airline risk tolerance &rho; <b id="rhoV"></b></label>
+    <input id="rho" type="range" min="0" max="15" step="1" value="10">
+    <div class="presets">
+      <button id="pSmall">Small regional airline</button>
+      <button id="pLarge">Large network airline</button>
+    </div>
+    <h3>Costs</h3>
+    <label for="cReplace">Engine change <b id="cReplaceV"></b></label><input id="cReplace" type="range" min="500" max="3000" step="50" value="1500">
+    <label for="cAog">Lost revenue while grounded <b id="cAogV"></b></label><input id="cAog" type="range" min="0" max="600" step="10" value="150">
+    <label for="cIfsd">In-flight shutdown (diversion, damage) <b id="cIfsdV"></b></label><input id="cIfsd" type="range" min="1000" max="8000" step="100" value="3500">
+    <label for="cBore">Borescope incl. delay <b id="cBoreV"></b></label><input id="cBore" type="range" min="10" max="150" step="5" value="55">
+    <h3>Safety</h3>
+    <label for="pSer">P(serious event | shutdown) <b id="pSerV"></b></label><input id="pSer" type="range" min="0" max="4" step="1" value="3">
+    <label for="usd">Value per micromort <b id="usdV"></b></label><input id="usd" type="range" min="1" max="50" step="0.1" value="13.7">
+    <label for="cap">Ethics cap, micromorts per passenger <b id="capV"></b></label><input id="cap" type="range" min="1" max="1000" step="1" value="1000">
+    <h3>Schedule and inspection</h3>
+    <label for="toCheck">Cycles to next scheduled check <b id="toCheckV"></b></label><input id="toCheck" type="range" min="20" max="100" step="5" value="60">
+    <label for="boreDeg">Borescope finds a degraded engine <b id="boreDegV"></b></label><input id="boreDeg" type="range" min="0.3" max="0.95" step="0.05" value="0.6">
+    <p class="note">Costs and safety figures are illustrative assumptions. Alert accuracy and remaining life come from NASA engine data.</p>
+  </aside>
+
+  <section aria-live="polite">
+    <div class="rec">
+      <small>Recommended first move</small>
+      <div class="big" id="recName"></div>
+      <p id="recWhy"></p>
+    </div>
+    <div class="figs">
+      <div><b id="fCe"></b><span>certain-equivalent cost</span></div>
+      <div><b id="fBore"></b><span>value of a free borescope</span></div>
+      <div><b id="fVoc"></b><span>value of knowing true health</span></div>
+      <div><b id="fMm"></b><span>micromorts per passenger if it flies to the check</span></div>
+    </div>
+    <div class="two">
+      <div class="belief">
+        <h3 class="panel">What the alert says about the engine</h3>
+        <div id="belief"></div>
+        <p class="note">Grey: before the alert. Blue: after it (Bayesian tree reversal; see the book's chapters on uncertainty and detectors below).</p>
+      </div>
+      <div>
+        <h3 class="panel">Certain-equivalent cost by first move</h3>
+        <div id="alts"></div>
+        <p class="note">Lower is better. Each action is scored with an exponential utility curve at the chosen risk tolerance &rho;.</p>
+      </div>
+    </div>
+    <h3 class="panel" style="margin-top:22px">Where the answer flips as risk tolerance changes</h3>
+    <svg id="chart" role="img" aria-label="Certain-equivalent cost of each action against risk tolerance"></svg>
+  </section>
+</div></main>
+
+<section class="band" style="background:var(--zone)"><div class="wrap two">
+  <div>
+    <h2>What moves the decision</h2>
+    <p class="note" style="margin-bottom:10px">Each input swung across its range while the others stay put. Bar = change in the best policy's certain-equivalent cost.</p>
+    <div class="torn" id="torn"></div>
+  </div>
+  <div class="pilot" style="background:var(--bg)">
+    <h2>Pilot view</h2>
+    <div id="pilot"></div>
+    <p class="note">A plain-language briefing for the flight crew. It does not replace the approved maintenance program or the crew's authority.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How it works</h2>
+  <p style="max-width:70ch">The methods come from <b>Ronald A. Howard and Ali E. Abbas, <i>Foundations of Decision Analysis</i>, Global Edition (Pearson, 2016)</b>, the textbook for USC's ISE 562 Decision Analysis course. Chapter numbers below refer to that book.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Step</th><th>Method</th><th>Source in the textbook</th></tr></thead>
+    <tbody>
+      <tr><td>Alert accuracy, prior, remaining life</td><td>Estimated from 156 NASA C-MAPSS engines run to failure (FD001, FD003)</td><td>Ch. 13 Basic Information Gathering; Ch. 15 Encoding a Probability Distribution; Ch. 20 Detectors with Multiple Indications</td></tr>
+      <tr><td>Belief update</td><td>Tree reversal: {H|a,&amp;} = {a|H,&amp;}{H|&amp;} / {a|&amp;}</td><td>Ch. 6 Handling Uncertainty; Ch. 7 Relevance</td></tr>
+      <tr><td>Remaining life in the tree</td><td>10-50-90 percentiles weighted 0.25, 0.5, 0.25</td><td>Ch. 35 Discretizing Continuous Probability Distributions</td></tr>
+      <tr><td>Choice</td><td>Certain equivalent, u(x) = −e<sup>−x/&rho;</sup></td><td>Ch. 9 The Party Problem; Ch. 10 Using a Value Measure; Ch. 11 Risk Attitude</td></tr>
+      <tr><td>Borescope, clairvoyance, waiting</td><td>Differences of certain equivalents</td><td>Ch. 13 Basic Information Gathering; Ch. 18 Valuing Information from Multiple Sources; Ch. 19 Options</td></tr>
+      <tr><td>Safety and ethics</td><td>Micromort value; cap rules out flying on</td><td>Ch. 34 Decisions with a High Probability of Death; Ch. 40 Decisions and Ethics</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The same model in Python passes 13 validation checks, including the HW4 World Series bet and the textbook party problem, and this page reproduces its numbers exactly.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Data: A. Saxena et al., "Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation," PHM 2008, NASA Ames Prognostics Data Repository. Methods: R. A. Howard and A. E. Abbas, <i>Foundations of Decision Analysis</i>, Global Edition, Pearson, 2016.</div></footer>
+
+<script src="model.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const NAMES = {replace:"Replace now", borescope:"Borescope first", monitor:"Monitor 20 cycles", fly:"Fly to scheduled check"};
+const COL = {replace:"var(--c1)", borescope:"var(--c2)", monitor:"var(--c3)", fly:"var(--c4)"};
+const SER = [1e-5, 1e-4, 3e-4, 1e-3, 3e-3];
+const RHOS = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 70, 100, 150, 200, 300];   // $M
+const rhoOf = v => 1000 * RHOS[v];
+const pct = v => v > 0 && v < 0.01 ? "under 1%" : Math.round(v * 100) + "%";
+const money = k => Math.abs(k) >= 1000 ? `$${(k / 1000).toFixed(2)}M` : `$${Math.round(k)}k`;
+let strong = false;
+
+function params() {
+  const p = PM.defaults();
+  p.cReplace = +$("cReplace").value; p.cAog = +$("cAog").value; p.cIfsd = +$("cIfsd").value;
+  const b = +$("cBore").value; p.cBore = b * 15 / 55; p.cBoreDelay = b * 40 / 55;
+  p.pSerious = SER[+$("pSer").value]; p.usdPerMM = +$("usd").value; p.toCheck = +$("toCheck").value;
+  p.pBore = {...p.pBore, Degraded: +$("boreDeg").value};
+  return p;
+}
+
+function pick(res, cap) {
+  const ok = PM.ALTS.filter(a => !(a === "fly" && res.mmFly > cap));
+  return ok.reduce((b, a) => (-res.ceByAlt[a] < -res.ceByAlt[b] ? a : b), ok[0]);
+}
+
+function labels() {
+  $("rhoV").textContent = "$" + rhoOf(+$("rho").value) / 1000 + "M";
+  $("cReplaceV").textContent = money(+$("cReplace").value);
+  $("cAogV").textContent = money(+$("cAog").value);
+  $("cIfsdV").textContent = money(+$("cIfsd").value);
+  $("cBoreV").textContent = money(+$("cBore").value);
+  $("pSerV").textContent = "1 in " + Math.round(1 / SER[+$("pSer").value]).toLocaleString();
+  $("usdV").textContent = "$" + (+$("usd").value).toFixed(1);
+  $("capV").textContent = +$("cap").value >= 1000 ? "no cap" : $("cap").value;
+  $("toCheckV").textContent = $("toCheck").value;
+  $("boreDegV").textContent = Math.round(+$("boreDeg").value * 100) + "%";
+}
+
+function drawChart(p, rho, cap) {
+  const svg = $("chart"), W = svg.clientWidth || 600, H = 280, L = 54, R = Math.min(150, W * 0.3), T = 14, B = 46;
+  const rs = Array.from({length: 32}, (_, i) => 1000 * 10 ** (i / 31 * Math.log10(300)));
+  const lines = {};
+  for (const a of PM.ALTS) lines[a] = rs.map(r => -PM.evaluate(p, r, strong).ceByAlt[a]);
+  const shown = PM.ALTS.filter(a => Math.max(...lines[a]) < 2 * Math.min(...lines.replace));
+  let lo = Math.min(...shown.flatMap(a => lines[a])), hi = Math.max(...shown.flatMap(a => lines[a]));
+  const pad = (hi - lo) * 0.12 + 10; lo -= pad; hi += pad;
+  const x = r => L + (Math.log10(r / 1000) / Math.log10(300)) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let s = "";
+  const step = (hi - lo) / 4;
+  for (let i = 0; i <= 4; i++) { const v = lo + step * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${money(v)}</text>`; }
+  for (const t of (W < 560 ? [1, 10, 100] : [1, 3, 10, 30, 100, 300])) s += `<text x="${x(t * 1000)}" y="${H - B + 16}" text-anchor="middle">$${t}M</text>`;
+  s += `<line x1="${x(rho)}" x2="${x(rho)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  const ends = shown.map(a => [a, y(lines[a].at(-1))]).sort((a, b) => a[1] - b[1]);
+  for (let i = 1; i < ends.length; i++) ends[i][1] = Math.max(ends[i][1], ends[i - 1][1] + 15);
+  for (const a of shown) s += `<polyline fill="none" stroke="${COL[a]}" stroke-width="2.5" points="${rs.map((r, i) => x(r) + "," + y(lines[a][i])).join(" ")}"/>`;
+  const SHORT = {replace:"Replace", borescope:"Borescope", monitor:"Monitor", fly:"Fly on"};
+  for (const [a, yy] of ends) s += `<text x="${W - R + 8}" y="${yy + 4}" style="fill:var(--ink)">${W < 560 ? SHORT[a] : NAMES[a]}</text>`;
+  const off = PM.ALTS.filter(a => !shown.includes(a));
+  if (off.length) s += `<text x="${L + 6}" y="${T + 12}">Off chart, far costlier: ${off.map(a => NAMES[a]).join(", ")}</text>`;
+  s += `<text x="${L}" y="${H - 4}" text-anchor="start">risk tolerance &#961; · dashed = your airline</text>`;
+  svg.innerHTML = s;
+}
+
+const TORN = [
+  ["Cycles to next check", "toCheck", 40, 80],
+  ["Engine change cost", "cReplace", 1000, 2500],
+  ["Shutdown cost", "cIfsd", 2000, 6000],
+  ["P(serious | shutdown)", "pSerious", 1e-4, 3e-3],
+  ["Value per micromort", "usdPerMM", 5, 30],
+  ["Lost revenue grounded", "cAog", 50, 400],
+  ["Borescope detection", "boreDeg", 0.4, 0.8],
+];
+function drawTornado(p, rho, cap) {
+  const base = PM.evaluate(p, rho, strong), bAlt = pick(base, cap), bCe = -base.ceByAlt[bAlt];
+  const rows = TORN.map(([name, k, lo, hi]) => {
+    const r = [lo, hi].map(v => { const q = structuredClone(p); if (k === "boreDeg") q.pBore.Degraded = v; else q[k] = v;
+      const e = PM.evaluate(q, rho, strong), a = pick(e, cap); return [-e.ceByAlt[a], a]; });
+    return {name, lo, hi, r};
+  }).sort((a, b) => Math.abs(b.r[1][0] - b.r[0][0]) - Math.abs(a.r[1][0] - a.r[0][0]));
+  const span = Math.max(...rows.flatMap(o => o.r.map(v => Math.abs(v[0] - bCe)))) || 1;
+  const pos = v => 50 + (v - bCe) / span * 48;
+  $("torn").innerHTML = rows.map(o => {
+    const [a, b] = o.r, bars = [[a[0], "var(--c1)"], [b[0], "var(--c2)"]].map(([v, c]) =>
+      `<i style="left:${Math.min(50, pos(v))}%;width:${Math.abs(pos(v) - 50)}%;background:${c}"></i>`).join("");
+    const flip = a[1] !== b[1] ? `<span class="flip">best action: ${NAMES[a[1]]} &rarr; ${NAMES[b[1]]}</span>` : "";
+    return `<span>${o.name}</span><div class="tbar">${bars}<span class="mid" style="left:50%"></span></div>${flip}`;
+  }).join("") + `<span></span><p class="note">Blue = low end of the input, orange = high end. Centre line = ${money(bCe)}.</p>`;
+}
+
+function render() {
+  strong = $("aStrong").checked;
+  labels();
+  const p = params(), rho = rhoOf(+$("rho").value), cap = +$("cap").value >= 1000 ? Infinity : +$("cap").value;
+  const res = PM.evaluate(p, rho, strong), best = pick(res, cap), ceBest = -res.ceByAlt[best];
+  $("recName").textContent = NAMES[best];
+  const capped = best !== res.best && res.best === "fly";
+  const why = {
+    replace: "The chance this engine is close to failing is too high to justify the risk of flying on, given this airline's risk tolerance.",
+    borescope: "An inspection is worth more than it costs here: it separates healthy engines from degraded ones before committing to an engine change.",
+    monitor: "Twenty more cycles of trend data are cheap and very informative, and an engine near failure would usually show it.",
+    fly: "With these inputs, the engine is unlikely to fail before the scheduled check, so an unscheduled change is not worth it.",
+  }[best];
+  $("recWhy").textContent = (capped ? "Flying on would be cheapest, but it breaks the ethics cap. " : "") + why;
+  $("fCe").textContent = money(ceBest);
+  $("fBore").textContent = money(res.valueBore);
+  $("fVoc").textContent = money(res.voc);
+  $("fMm").textContent = Math.round(res.mmFly).toLocaleString();
+
+  $("belief").innerHTML = PM.STATES.map(h => {
+    const nm = {Healthy: "Healthy", Degraded: "Degraded", NearFailure: "Near failure"}[h];
+    return `<div class="row"><span>${nm}</span><div class="pair"><div class="track"><div class="fill b0" style="width:${p.prior[h] * 100}%"></div></div><div class="track"><div class="fill" style="width:${res.belief[h] * 100}%;background:var(--c1)"></div></div></div><span class="v">${pct(res.belief[h])}</span></div>`;
+  }).join("");
+
+  const mx = Math.max(...PM.ALTS.map(a => -res.ceByAlt[a]));
+  $("alts").innerHTML = PM.ALTS.map(a => {
+    const v = -res.ceByAlt[a], banned = a === "fly" && res.mmFly > cap;
+    return `<div class="row${a === best ? " best" : ""}"><span>${NAMES[a]}${banned ? " (over cap)" : ""}</span><div class="track"><div class="fill" style="width:${v / mx * 100}%;background:${banned ? "var(--rule)" : COL[a]}"></div></div><span class="v">${money(v)}</span></div>`;
+  }).join("");
+
+  drawChart(p, rho, cap);
+  drawTornado(p, rho, cap);
+
+  const nf = pct(res.belief.NearFailure), dg = pct(res.belief.Degraded);
+  const action = {
+    replace: "The aircraft is held until the engine is changed.",
+    borescope: "A borescope inspection decides whether the engine stays on wing.",
+    monitor: "The engine stays on with closer trend monitoring for 20 cycles. Any worsening trend means removal.",
+    fly: "The engine stays on until the scheduled check.",
+  }[best];
+  $("pilot").innerHTML = `<ul>
+    <li>Engine health monitoring raised a <b>${strong ? "strong" : "weak"} alert</b>.</li>
+    <li>Across 156 engines NASA tracked to failure, an alert like this means about <b>${nf} near failure</b> and ${dg} degraded.</li>
+    <li>Flying on to the scheduled check would add about <b>${Math.round(res.mmFly).toLocaleString()} micromorts per passenger</b> (one micromort is a one-in-a-million chance of death).</li>
+    <li><b>Decision: ${NAMES[best]}.</b> ${action}</li></ul>`;
+}
+
+const syncAlert = () => { strong = $("aStrong").checked; render(); };
+$("aStrong").addEventListener("change", syncAlert);
+$("aWeak").addEventListener("change", syncAlert);
+const setRho = m => { $("rho").value = RHOS.indexOf(m); render(); };
+$("pSmall").addEventListener("click", () => setRho(5));
+$("pLarge").addEventListener("click", () => setRho(50));
+document.querySelectorAll("aside input").forEach(e => e.addEventListener("input", render));
+const chartObs = new ResizeObserver(() => render()); chartObs.observe($("chart"));
+strong = $("aStrong").checked;
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
