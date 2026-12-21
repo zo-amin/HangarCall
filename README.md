@@ -1,4 +1,4 @@
-# Aircraft Predictive Maintenance Advisor
+# HangarCall: Aircraft Engine Maintenance Decision Advisor
 
 A decision analysis of what to do when an engine health alert fires: **replace now**, **borescope first**,
 **monitor for 20 cycles**, or **fly to the next scheduled check**. Methods follow Ronald A. Howard and Ali E. Abbas, *Foundations of Decision Analysis*, Global Edition (Pearson, 2016), the textbook for USC ISE 562 Decision Analysis. Data: NASA C-MAPSS turbofan run-to-failure simulations
